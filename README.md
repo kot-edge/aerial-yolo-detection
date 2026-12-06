@@ -71,7 +71,7 @@ All benchmarks were conducted on the **VisDrone2019-DET** validation set (548 im
 | :--- | :---: | :--- | :---: | :---: | :--- |
 | **YOLOv8m (FP32)** | 1280×1280 | NVIDIA Tesla T4 | 92.4 ms | 10.8 | PyTorch baseline (`batch=1`) |
 | **YOLOv8m (FP16)** | 1280×1280 | NVIDIA Tesla T4 (TRT) | ~45.0 ms* | ~22.0* | *Estimated TensorRT benchmark |
-| **YOLOv8n (INT8)** | 320×320 | AMD Ryzen 5 3600 (CPU) | **28.16 ms** | **35.5** | TFLite XNNPACK (`batch=1`) |
+| **YOLOv8n (INT8)** | 320×320 | CPU | **28.16 ms** | **35.5** | TFLite XNNPACK (`batch=1`) |
 
 **Field Video Verification (`drone_video.mp4`, 150 frames, daytime urban traffic):**
 * **YOLOv8n INT8 (`320×320`):** Sustained **35.5 FPS** on CPU, detecting an average of **27.5 cars/frame** (4,120 total `car` detections + `van`/`bus`).
