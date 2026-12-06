@@ -1,19 +1,23 @@
-# Python
-__pycache__/
-*.py[cod]
-*.so
-.Python
+# Virtual environments
+.venv/
 venv/
 env/
 
-# ML & Data
+# Ultralytics training & inference runs
 runs/
-*.pt
-*.onnx
-*.tflite
-datasets/
-*.zip
+*.avi
 
-# IDE
+# Heavy raw PyTorch checkpoints (keep only quantized .tflite in weights/)
+*.pt
+!yolov8n.pt
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# IDE & OS
 .vscode/
 .idea/
+.DS_Store
+Thumbs.db

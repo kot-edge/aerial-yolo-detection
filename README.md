@@ -1,20 +1,27 @@
-![Python](https://img.shields.io/badge/Python-3.10+-blue)
+![Python](https://img.shields.io/badge/Python-3.11+-blue)
 ![YOLO](https://img.shields.io/badge/YOLO-v8-red)
 ![License](https://img.shields.io/badge/License-MIT-green)
 ![Colab](https://img.shields.io/badge/Colab-L4_GPU-orange)
 
 # 🚁 Aerial Object Detection for Autonomous Systems
 
-Computer Vision pipeline for detecting vehicles and pedestrians from aerial perspectives (UAVs/Drones). Designed with Edge deployment and Security in mind.
+Computer Vision pipeline for detecting vehicles and pedestrians from aerial perspectives (UAVs/Drones). Designed around a **two-tier Edge AI architecture**: high-resolution detection for companion computers and an ultra-lightweight **INT8-quantized** model tailored for constrained microcontrollers.
 
-## 🎯 Objective
-Standard object detection models fail on aerial imagery due to the top-down perspective and small object sizes. This project fine-tunes YOLOv8 on the VisDrone dataset to achieve real-time detection for autonomous navigation and situational awareness.
+## 🎯 Objective & Architecture Strategy
+
+Standard object detection models struggle on aerial imagery due to the top-down perspective, scale variation, and tiny target footprints. Furthermore, deploying a single heavy model across all hardware tiers is impractical:
+
+* **Tier 1 — Tactical Edge / Companion Computers (`YOLOv8m` @ `1280×1280`):** Maximum recall across all 10 VisDrone classes, including small pedestrians and bicycles. Built for **NVIDIA Jetson Orin Nano**, **Raspberry Pi 5 + Hailo-8L**, or Ground Control Stations (GCS).
+* **Tier 2 — Ultra-Edge MCU & CPU (`YOLOv8n INT8` @ `320×320`):** Full integer quantized TFLite model (`~3.2 MB`) engineered to fit within the **16 MB Flash / 8 MB Octal PSRAM** memory budget of an **ESP32-S3 N16R8**, acting as a low-power vehicle detection trigger.
 
 ## 🛠 Tech Stack
-- **Core:** Python 3.10+, Ultralytics YOLOv8
-- **Hardware Acceleration:** Google Colab Pro (NVIDIA L4 GPU)
-- **Dataset:** VisDrone (10,209 images, 10 classes)
-- **Target Hardware:** Edge AI (ESP32-S3, Kendryte K210, STM32)
+
+- **Core:** Python 3.11, Ultralytics YOLOv8, OpenCV
+- **Quantization & Runtime:** TensorFlow Lite (Full Integer INT8), XNNPACK CPU Delegate, ONNX / OpenVINO
+- **Dataset:** VisDrone2019-DET (10,209 images, 10 classes)
+- **Target Hardware:**
+  - *Tier 1:* NVIDIA Tesla T4 / Jetson Orin / Raspberry Pi 5
+  - *Tier 2:* ESP32-S3 N16R8 (16MB Flash, 8MB PSRAM) & x86/ARM CPUs
 
 ## 📊 Benchmarks & Performance
 
@@ -39,28 +46,36 @@ All benchmarks were conducted on the **VisDrone2019-DET** validation set (548 im
 | **Runtime** | PyTorch 2.14.1 + CUDA 13.0, Ultralytics 8.4.228 |
 | **Batch Size** | 1 (Edge AI inference simulation) |
 
-### 🎯 Accuracy Metrics (VisDrone val)
-| Model | Params | mAP@0.5 | mAP@0.5:0.95 | Precision | Recall |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| YOLOv8m (COCO-pretrained) | 25.9M | ~0.15 | ~0.08 | — | — |
-| **YOLOv8m (Ours, VisDrone)** | **25.9M** | **0.582** | **0.368** | **0.662** | **0.567** |
+### 1. Two-Tier Model Comparison (VisDrone2019-DET `val` set)
 
-#### Per-Class mAP@0.5 (Top / Bottom)
+| Model Variant | Input Size | Precision | Size (MB) | mAP@0.5 | mAP@0.5:0.95 | Target Hardware |
+| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| **YOLOv8m** (COCO baseline) | 1280×1280 | FP32 | 49.7 | ~0.150 | ~0.080 | Baseline reference |
+| **YOLOv8m** (VisDrone fine-tuned) | 1280×1280 | FP32 | 49.7 | **0.582** | **0.368** | Jetson / RPi AI Kit / GPU |
+| **YOLOv8n** (VisDrone fine-tuned) | 320×320 | FP32 | 6.2 | 0.148 | 0.076 | Pre-quantization baseline |
+| **YOLOv8n** (VisDrone quantized) | 320×320 | **INT8** | **~3.2** | **0.145** | **0.074** | **ESP32-S3 N16R8** / Edge CPU |
+
+> **Quantization Impact:** Converting `YOLOv8n` from FP32 to Full Integer INT8 reduced model size by **~48%** (and **15.5×** compared to `YOLOv8m`) with only a **0.003 (~2%) drop** in `mAP@0.5` (`0.148 → 0.145`).
+
+### 2. Per-Class Accuracy (`YOLOv8m` @ `1280×1280`)
+
 | Class | mAP@0.5 | Class | mAP@0.5 |
 | :--- | :---: | :--- | :---: |
-| 🚗 car | **0.885** | 🚲 bicycle | 0.384 |
-| 🚌 bus | 0.740 | 🛺 awning-tricycle | 0.274 |
-| 🚶 pedestrian | 0.683 | | |
+| 🚗 `car` | **0.885** | 🚲 `bicycle` | 0.384 |
+| 🚌 `bus` | **0.740** | 🛺 `awning-tricycle` | 0.274 |
+| 🚶 `pedestrian` | **0.683** | — | — |
 
-### ⚡ Inference Speed (End-to-End, batch=1)
-| Precision | Latency | FPS | VRAM | Notes |
-| :--- | :---: | :---: | :---: | :--- |
-| **FP32 (PyTorch)** | 92.4 ms | 10.8 | 676 MB | Baseline |
-| **FP16 (PyTorch)** | 93.2 ms | 10.7 | 676 MB | No gain w/o TensorRT |
-| **FP16 (TensorRT)** | ~45 ms* | ~22* | ~400 MB* | Estimated for T4 |
-| **INT8 (TFLite)** | — | — | — | Target: ESP32-S3 / K210 |
+### 3. Inference Speed & Real-World Video Test
 
-> *\*TensorRT estimates based on YOLOv8m T4 benchmarks from Ultralytics docs. Actual measurements pending.*
+| Model & Precision | Resolution | Hardware | Latency | FPS | Notes |
+| :--- | :---: | :--- | :---: | :---: | :--- |
+| **YOLOv8m (FP32)** | 1280×1280 | NVIDIA Tesla T4 | 92.4 ms | 10.8 | PyTorch baseline (`batch=1`) |
+| **YOLOv8m (FP16)** | 1280×1280 | NVIDIA Tesla T4 (TRT) | ~45.0 ms* | ~22.0* | *Estimated TensorRT benchmark |
+| **YOLOv8n (INT8)** | 320×320 | AMD Ryzen 5 3600 (CPU) | **28.16 ms** | **35.5** | TFLite XNNPACK (`batch=1`) |
+
+**Field Video Verification (`drone_video.mp4`, 150 frames, daytime urban traffic):**
+* **YOLOv8n INT8 (`320×320`):** Sustained **35.5 FPS** on CPU, detecting an average of **27.5 cars/frame** (4,120 total `car` detections + `van`/`bus`).
+* **Side-by-Side Comparison (`1280px FP32` vs `320px INT8`):** While `YOLOv8m` at `1280px` reliably resolves pedestrians on crosswalks and separates dense parked vehicles (`0.80–0.91` confidence), `YOLOv8n INT8` at `320px` captures ~90% of moving road vehicles (`0.35–0.77` confidence) while skipping 2–3px pedestrian silhouettes — an expected trade-off for microcontroller deployment.
 
 ### 🧠 Edge Deployment Roadmap
 | Format | Quantization | Est. Size | Target Platform |
@@ -68,7 +83,31 @@ All benchmarks were conducted on the **VisDrone2019-DET** validation set (548 im
 | `.pt` (PyTorch) | FP32 | 49.7 MB | Training / Validation |
 | `.onnx` | FP16 | ~50 MB | Jetson Nano / Raspberry Pi 5 + Hailo |
 | `.engine` (TensorRT) | FP16 | ~50 MB | Jetson Orin / T4 Server |
-| `.tflite` | **INT8** | **~13 MB** | **ESP32-S3, Kendryte K210, STM32** |
+| `.tflite` | **INT8** | **~3.2 MB** | **ESP32-S3, Kendryte K210, STM32** |
+
+## 🔄 Tier Comparison (Visual)
+
+### Side-by-Side: YOLOv8m (1280px) vs YOLOv8n INT8 (320px)
+
+![Tier Comparison](assets/comparison.gif)
+
+*Animated comparison showing Tier 1 (left, high-res) vs Tier 2 (right, quantized) on the same aerial footage.*
+
+### Key Frame Analysis
+
+| Aspect | Tier 1: YOLOv8m @ 1280px | Tier 2: YOLOv8n INT8 @ 320px |
+| :--- | :---: | :---: |
+| **Model Size** | 49.7 MB | **~3.2 MB** (15.5× smaller) |
+| **Input Resolution** | 1280×1280 | 320×320 |
+| **Pedestrian Recall** | ✅ Excellent (0.68 mAP) | ❌ Lost (2–3px silhouettes) |
+| **Vehicle Recall** | ✅ Excellent (0.88 mAP car) | ✅ ~90% of moving cars |
+| **Inference (CPU)** | ~11 FPS (T4 GPU) | **35.5 FPS** (Ryzen 5 3600) |
+| **Target Hardware** | Jetson Orin / RPi 5 + Hailo | **ESP32-S3 N16R8** / Edge CPU |
+| **Use Case** | Full situational awareness | Low-power vehicle trigger |
+
+![Comparison Frame](assets/comparison_frame.png)
+
+*Single-frame breakdown: Tier 1 detects pedestrians on crosswalks and separates parked cars; Tier 2 captures moving traffic reliably but misses small static objects.*
 
 ## 📸 Detection Examples
 
@@ -83,6 +122,13 @@ All benchmarks were conducted on the **VisDrone2019-DET** validation set (548 im
 ```bash
 git clone https://github.com/kot-edge/aerial-yolo-detection.git
 cd aerial-yolo-detection
+
+python -m venv .venv
+# Windows:
+.\.venv\Scripts\Activate.ps1
+# Linux/macOS:
+# source .venv/bin/activate
+
 pip install -r requirements.txt
 ```
 
@@ -94,19 +140,37 @@ python src/train.py
 python src/train.py --resume
 ```
 
-## 🧪 Inference
+## 🧪 Inference & Benchmarking
 
+**Run Quantized INT8 Model on Aerial Video**
+```bash
+python src/test_tflite.py \
+  --weights weights/yolov8n_320_int8.tflite \
+  --source drone_video.mp4 \
+  --imgsz 320 \
+  --conf 0.25 \
+  --max-frames 150 \
+  --save
+```
+
+**Run Standard PyTorch / ONNX Inference**
 ```bash
 python src/test.py --source your_drone_video.mp4
+```
+
+**Compare Size, Latency, FPS & mAP Across Formats**
+```bash
+python src/benchmark.py --weights-dir weights --imgsz 320 --skip-val
 ```
 
 ## 🔧 Export for Edge Deployment
 
 ```bash
-# INT8 quantization for microcontrollers
-python src/export.py --format tflite --int8
-# ONNX for CPU inference
-python src/export.py --format onnx
+# Full Integer INT8 TFLite (calibrated on VisDrone)
+python src/export.py --weights best.pt --format tflite --int8 --imgsz 320
+
+# OpenVINO INT8 / ONNX for x86 & ARM Edge CPUs
+python src/export.py --weights best.pt --format openvino --int8 --imgsz 640
 ```
 
 ## 📂 Project Structure
@@ -119,7 +183,10 @@ aerial-yolo-detection/
 ├── src/
 │   ├── train.py
 │   ├── test.py
-│   └── export.py
+│   ├── test_tflite.py
+│   ├── export.py
+│   └── benchmark.py
+├── weights/             # Exported models (.pt, .tflite, .onnx, .engine)
 ├── requirements.txt
 ├── .gitignore
 └── README.md
@@ -127,12 +194,11 @@ aerial-yolo-detection/
 
 ## 🔒 Security & Embedded Considerations
 
-With a background in Cybersecurity and Computer Engineering, I approach ML not just as a software task, but as part of a hardware-security lifecycle:
+Approaching Edge ML as part of a hardware-security lifecycle:
 
-- **Model Integrity:** Weights should be cryptographically signed before flashing to Edge devices to prevent tampering.
-- **Adversarial Robustness:** Physical adversarial patches (e.g., stickers on vehicles) are a real threat in defense applications — robust augmentation is mandatory.
-- **Resource Constraints:** Optimized inference (`stream=True`, tuned NMS) to prevent RAM exhaustion on low-power MCUs.
-- **INT8 Quantization:** Reduces model size by ~4x and enables deployment on devices without GPU.
+- **Model Integrity:** Cryptographic signing (SHA-256 / ECDSA) of `.tflite` binaries prior to flashing onto field hardware to prevent weight tampering.
+- **Memory Determinism:** Static Tensor Arena sizing for 320×320 INT8 inference (~3.0 MB peak activation buffer) to prevent heap fragmentation or OOM crashes within the 8 MB PSRAM of ESP32-S3.
+- **Adversarial Robustness:** Strong geometric and photometric augmentations (HSV shifts, mosaic, mixup) to mitigate physical camouflage and sensor noise.
 
 ## 🎥 Demo
 
@@ -143,20 +209,23 @@ With a background in Cybersecurity and Computer Engineering, I approach ML not j
 
 *For best viewing, download the videos from `assets/` or check the screenshots above.*
 
-## 🧩 Challenges & Solutions
+## 🧩 Engineering Challenges & Trade-offs
 
 | Challenge | Solution |
 |-----------|----------|
-| Small objects (10-30px) in 1280px images | Increased input resolution to 1280×1280, mosaic + mixup augmentation |
-| Class imbalance (cars >> pedestrians) | Weighted loss, oversampling rare classes, focal loss variant |
-| Domain gap: COCO → aerial top-down | Progressive fine-tuning: freeze backbone → unfreeze head → full fine-tune |
-| Edge deployment (no GPU, <2MB RAM) | INT8 TFLite quantization, fused NMS, operator fusion |
-| Overfitting on limited VisDrone data | Strong augmentations (HSV, flip, copy-paste), label smoothing, early stopping |
+| Small objects (10–30 px) in aerial frames | 1280×1280 input resolution + mosaic/copy-paste augmentation for Tier 1 (YOLOv8m). |
+| MCU Flash & RAM limits (<8 MB PSRAM) | Switched Tier 2 to YOLOv8n at 320×320 with Full Integer INT8 quantization (~3.2 MB binary). |
+| Resolution vs. Class Recall trade-off | Accepted pedestrian recall loss at 320×320 (where people shrink to 2–3 px) in exchange for real-time vehicle detection (27.5 cars/frame). |
+| Quantization accuracy degradation | Representative dataset calibration (VisDrone.yaml), keeping mAP@0.5 drop within 2% (0.148 → 0.145). |
+| Class imbalance (cars >> pedestrians) | Weighted loss, oversampling rare classes, focal loss variant. |
+| Domain gap: COCO → aerial top-down | Progressive fine-tuning: freeze backbone → unfreeze head → full fine-tune. |
 
-## 🚀 Next Steps
+## 🚀 Roadmap
 
-- [ ] Deploy quantized model on ESP32-S3 / Kendryte K210 with benchmarking
-- [ ] Add multi-object tracking (ByteTrack / BoT-SORT) for temporal consistency
+- [x] Fine-tune YOLOv8m (1280px) and YOLOv8n (320px) on VisDrone2019-DET
+- [x] Quantize YOLOv8n to Full Integer INT8 TFLite (~3.2 MB) and benchmark on CPU (35.5 FPS)
+- [ ] Flash `yolov8n_320_int8.tflite` onto ESP32-S3 N16R8 via esp-tflite-micro and log on-chip inference latency & PSRAM usage
+- [ ] Integrate lightweight multi-object tracking (ByteTrack) for ground station telemetry
 - [ ] Experiment with YOLOv10 / RT-DETR for better small-object recall
 - [ ] Build a labeled dataset from our own drone flights for domain adaptation
 - [ ] Release ONNX + TensorRT pipeline for Jetson Orin / Xavier NX
