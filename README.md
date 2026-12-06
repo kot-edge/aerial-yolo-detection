@@ -1,2 +1,99 @@
-# aerial-yolo-detection
-YOLOv8 fine-tuned on VisDrone for aerial object detection. Edge-ready with INT8 quantization.
+# 🚁 Aerial Object Detection for Autonomous Systems
+
+Computer Vision pipeline for detecting vehicles and pedestrians from aerial perspectives (UAVs/Drones). Designed with Edge deployment and Security in mind.
+
+## 🎯 Objective
+Standard object detection models fail on aerial imagery due to the top-down perspective and small object sizes. This project fine-tunes YOLOv8 on the VisDrone dataset to achieve real-time detection for autonomous navigation and situational awareness.
+
+## 🛠 Tech Stack
+- **Core:** Python 3.10+, Ultralytics YOLOv8
+- **Hardware Acceleration:** Google Colab Pro (NVIDIA L4 GPU)
+- **Dataset:** VisDrone (10,209 images, 10 classes)
+- **Target Hardware:** Edge AI (ESP32-S3, Kendryte K210, STM32)
+
+## 📊 Results
+- **Architecture:** YOLOv8m (39M parameters)
+- **Input Resolution:** 1280×1280 (critical for small aerial objects)
+- **mAP@0.5:** ~0.55 (vs ~0.15 for base COCO weights)
+- **Confidence:** 80-90% on vehicles, 40-60% on pedestrians
+- **Optimization:** Ready for INT8 quantization (TFLite) to run on microcontrollers
+
+## 📦 Setup
+
+```bash
+git clone https://github.com/kot-edge/aerial-yolo-detection.git
+cd aerial-yolo-detection
+pip install -r requirements.txt
+```
+
+## 🏋️ Training
+
+```bash
+python src/train.py
+# Resume interrupted training:
+python src/train.py --resume
+```
+
+## 🧪 Inference
+
+```bash
+python src/test.py --source your_drone_video.mp4
+```
+
+## 🔧 Export for Edge Deployment
+
+```bash
+# INT8 quantization for microcontrollers
+python src/export.py --format tflite --int8
+# ONNX for CPU inference
+python src/export.py --format onnx
+```
+
+## 📂 Project Structure
+
+```
+aerial-yolo-detection/
+├── assets/              # Screenshots & demo media
+├── data/
+│   └── VisDrone.yaml
+├── src/
+│   ├── train.py
+│   ├── test.py
+│   └── export.py
+├── requirements.txt
+├── .gitignore
+└── README.md
+```
+
+## 🔒 Security & Embedded Considerations
+
+With a background in Cybersecurity and Computer Engineering, I approach ML not just as a software task, but as part of a hardware-security lifecycle:
+
+- **Model Integrity:** Weights should be cryptographically signed before flashing to Edge devices to prevent tampering.
+- **Adversarial Robustness:** Physical adversarial patches (e.g., stickers on vehicles) are a real threat in defense applications — robust augmentation is mandatory.
+- **Resource Constraints:** Optimized inference (`stream=True`, tuned NMS) to prevent RAM exhaustion on low-power MCUs.
+- **INT8 Quantization:** Reduces model size by ~4x and enables deployment on devices without GPU.
+
+## 🎥 Demo
+
+| Demo | Description |
+|------|-------------|
+| [Detection Demo 1](assets/demo1.mp4) | Urban traffic from 100m altitude |
+| [Detection Demo 2](assets/demo2.mp4) | Pedestrian detection in park area |
+
+*Screenshots in `assets/` show detection at 80-90% confidence on vehicles.*
+
+## 📄 License
+
+MIT License — see [LICENSE](LICENSE) for details.
+
+## 📚 Citation
+
+```bibtex
+@inproceedings{zhu2021detection,
+  title={Detection and Tracking Meet Drones Challenge},
+  author={Zhu, Pengfei and Wen, Longyin and others},
+  booktitle={IEEE TPAMI},
+  year={2021}
+}
+```
