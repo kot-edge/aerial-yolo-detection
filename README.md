@@ -36,10 +36,10 @@ Standard object detection models fail on aerial imagery due to the top-down pers
 ## 📸 Detection Examples
 
 ### Night urban intersection
-![Night Detection](assets/one.png)
+![Night Detection](assets/two.png)
 
 ### Day city traffic
-![Day Detection](assets/two.png)
+![Day Detection](assets/one.png)
 
 ## 📦 Setup
 
@@ -101,8 +101,8 @@ With a background in Cybersecurity and Computer Engineering, I approach ML not j
 
 | Demo | Description |
 |------|-------------|
-| [Detection Demo 1](assets/demo1.mp4) | Pedestrian detection in park area |
-| [Detection Demo 2](assets/demo2.mp4) | Urban traffic from 100m altitude | Urban traffic from 100m altitude
+| [Detection Demo 1](assets/demo1.gif) | Pedestrian detection in park area |
+| [Detection Demo 2](assets/demo2.gif) | Urban traffic from 100m altitude | 
 
 *For best viewing, download the videos from `assets/` or check the screenshots above.*
 
