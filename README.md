@@ -101,7 +101,7 @@ All benchmarks were conducted on the **VisDrone2019-DET** validation set (548 im
 | **Input Resolution** | 1280×1280 | 320×320 |
 | **Pedestrian Recall** | ✅ Excellent (0.68 mAP) | ❌ Lost (2–3px silhouettes) |
 | **Vehicle Recall** | ✅ Excellent (0.88 mAP car) | ✅ ~90% of moving cars |
-| **Inference (CPU)** | ~11 FPS (T4 GPU) | **35.5 FPS** (Ryzen 5 3600) |
+| **Inference** | ~11 FPS (T4 GPU) | **35.5 FPS** (Ryzen 5 3600) |
 | **Target Hardware** | Jetson Orin / RPi 5 + Hailo | **ESP32-S3 N16R8** / Edge CPU |
 | **Use Case** | Full situational awareness | Low-power vehicle trigger |
 
