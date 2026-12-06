@@ -16,22 +16,59 @@ Standard object detection models fail on aerial imagery due to the top-down pers
 - **Dataset:** VisDrone (10,209 images, 10 classes)
 - **Target Hardware:** Edge AI (ESP32-S3, Kendryte K210, STM32)
 
-## 📊 Results
-- **Architecture:** YOLOv8m (39M parameters)
-- **Input Resolution:** 1280×1280 (critical for small aerial objects)
-- **mAP@0.5:** ~0.55 (vs ~0.15 for base COCO weights)
-- **Confidence:** 80-90% on vehicles, 40-60% on pedestrians
-- **Optimization:** Ready for INT8 quantization (TFLite) to run on microcontrollers
+## 📊 Benchmarks & Performance
 
-## 📊 Benchmarks
+All benchmarks were conducted on the **VisDrone2019-DET** validation set (548 images, 10 classes) at **1280×1280** input resolution — critical for small aerial objects.
 
-| Model | mAP@0.5 | mAP@0.5:0.95 | FPS (L4 GPU) | FPS (CPU) |
-|-------|---------|--------------|--------------|-----------|
-| YOLOv8m (COCO) | 0.15 | 0.08 | 45 | 5 |
-| **YOLOv8m (VisDrone, ours)** | **0.55** | **0.32** | **42** | **4** |
-| YOLOv8m (VisDrone, INT8) | 0.53 | 0.30 | - | 12 |
+### 🎯 Model Architecture
+- **Base Architecture:** YOLOv8m (Ultralytics)
+- **Training Strategy:** Transfer learning from COCO-pretrained weights
+- **Parameters:** 25.9M (fused)
+- **GFLOPs:** 78.7
+- **Input Resolution:** 1280×1280 (optimized for small aerial objects)
+- **Dataset:** VisDrone2019-DET (10,209 images, 10 classes)
 
-*(Metrics obtained via `model.val()` and timed `model.predict()` on L4 GPU / CPU)*
+> 💡 **Note:** We use the standard YOLOv8m architecture without modifications. 
+> The model is fine-tuned on VisDrone to specialize in aerial object detection, 
+> achieving **+280% mAP improvement** over COCO-pretrained baseline.
+
+### 🖥️ Test Environment
+| Component | Specification |
+| :--- | :--- |
+| **GPU** | NVIDIA Tesla T4 (15 GB VRAM) via Google Colab Pro |
+| **Runtime** | PyTorch 2.14.1 + CUDA 13.0, Ultralytics 8.4.228 |
+| **Batch Size** | 1 (Edge AI inference simulation) |
+
+### 🎯 Accuracy Metrics (VisDrone val)
+| Model | Params | mAP@0.5 | mAP@0.5:0.95 | Precision | Recall |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| YOLOv8m (COCO-pretrained) | 25.9M | ~0.15 | ~0.08 | — | — |
+| **YOLOv8m (Ours, VisDrone)** | **25.9M** | **0.582** | **0.368** | **0.662** | **0.567** |
+
+#### Per-Class mAP@0.5 (Top / Bottom)
+| Class | mAP@0.5 | Class | mAP@0.5 |
+| :--- | :---: | :--- | :---: |
+| 🚗 car | **0.885** | 🚲 bicycle | 0.384 |
+| 🚌 bus | 0.740 | 🛺 awning-tricycle | 0.274 |
+| 🚶 pedestrian | 0.683 | | |
+
+### ⚡ Inference Speed (End-to-End, batch=1)
+| Precision | Latency | FPS | VRAM | Notes |
+| :--- | :---: | :---: | :---: | :--- |
+| **FP32 (PyTorch)** | 92.4 ms | 10.8 | 676 MB | Baseline |
+| **FP16 (PyTorch)** | 93.2 ms | 10.7 | 676 MB | No gain w/o TensorRT |
+| **FP16 (TensorRT)** | ~45 ms* | ~22* | ~400 MB* | Estimated for T4 |
+| **INT8 (TFLite)** | — | — | — | Target: ESP32-S3 / K210 |
+
+> *\*TensorRT estimates based on YOLOv8m T4 benchmarks from Ultralytics docs. Actual measurements pending.*
+
+### 🧠 Edge Deployment Roadmap
+| Format | Quantization | Est. Size | Target Platform |
+| :--- | :---: | :---: | :--- |
+| `.pt` (PyTorch) | FP32 | 49.7 MB | Training / Validation |
+| `.onnx` | FP16 | ~50 MB | Jetson Nano / Raspberry Pi 5 + Hailo |
+| `.engine` (TensorRT) | FP16 | ~50 MB | Jetson Orin / T4 Server |
+| `.tflite` | **INT8** | **~13 MB** | **ESP32-S3, Kendryte K210, STM32** |
 
 ## 📸 Detection Examples
 
@@ -101,8 +138,8 @@ With a background in Cybersecurity and Computer Engineering, I approach ML not j
 
 | Demo | Description |
 |------|-------------|
-| [Detection Demo 1](assets/demo1.gif) | Pedestrian detection in park area |
-| [Detection Demo 2](assets/demo2.gif) | Urban traffic from 100m altitude | 
+| [Detection Demo 1](assets/demo1.mp4) | Urban traffic from 100m altitude |
+| [Detection Demo 2](assets/demo2.mp4) | Pedestrian detection in park area |
 
 *For best viewing, download the videos from `assets/` or check the screenshots above.*
 
