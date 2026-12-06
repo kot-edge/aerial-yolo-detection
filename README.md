@@ -138,8 +138,8 @@ With a background in Cybersecurity and Computer Engineering, I approach ML not j
 
 | Demo | Description |
 |------|-------------|
-| [Detection Demo 1](assets/demo1.gif) | Urban traffic from 100m altitude |
-| [Detection Demo 2](assets/demo2.gif) | Pedestrian detection in park area |
+| [Detection Demo 1](assets/demo2.gif) | Urban traffic from 100m altitude |
+| [Detection Demo 2](assets/demo1.gif) | Pedestrian detection in park area |
 
 *For best viewing, download the videos from `assets/` or check the screenshots above.*
 
