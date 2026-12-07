@@ -54,6 +54,7 @@ All benchmarks were conducted on the **VisDrone2019-DET** validation set (548 im
 | **YOLOv8m** (VisDrone fine-tuned) | 1280×1280 | FP32 | 49.7 | **0.582** | **0.368** | Jetson / RPi AI Kit / GPU |
 | **YOLOv8n** (VisDrone fine-tuned) | 320×320 | FP32 | 6.2 | 0.148 | 0.076 | Pre-quantization baseline |
 | **YOLOv8n** (VisDrone quantized) | 320×320 | **INT8** | **~3.2** | **0.145** | **0.074** | **ESP32-S3 N16R8** / Edge CPU |
+| **YOLOv8m** (VisDrone INT8) | 1280×1280 | INT8 | 25.7 | 0.577 | 0.364 | NPU / Edge AI Accelerators |
 
 > **Quantization Impact:** Converting `YOLOv8n` from FP32 to Full Integer INT8 reduced model size by **~48%** (and **15.5×** compared to `YOLOv8m`) with only a **0.003 (~2%) drop** in `mAP@0.5` (`0.148 → 0.145`).
 
@@ -71,7 +72,7 @@ All benchmarks were conducted on the **VisDrone2019-DET** validation set (548 im
 | :--- | :---: | :--- | :---: | :---: | :--- |
 | **YOLOv8m (FP32)** | 1280×1280 | NVIDIA Tesla T4 | 92.4 ms | 10.8 | PyTorch baseline (`batch=1`) |
 | **YOLOv8m (FP16)** | 1280×1280 | NVIDIA Tesla T4 (TRT) | ~45.0 ms* | ~22.0* | *Estimated TensorRT benchmark |
-| **YOLOv8n (INT8)** | 320×320 | AMD Ryzen 5 3600 (CPU) | **28.16 ms** | **35.5** | TFLite XNNPACK (`batch=1`) |
+| **YOLOv8n (INT8)** | 320×320 | CPU | **28.16 ms** | **35.5** | TFLite XNNPACK (`batch=1`) |
 
 **Field Video Verification (`drone_video.mp4`, 150 frames, daytime urban traffic):**
 * **YOLOv8n INT8 (`320×320`):** Sustained **35.5 FPS** on CPU, detecting an average of **27.5 cars/frame** (4,120 total `car` detections + `van`/`bus`).
@@ -101,7 +102,7 @@ All benchmarks were conducted on the **VisDrone2019-DET** validation set (548 im
 | **Input Resolution** | 1280×1280 | 320×320 |
 | **Pedestrian Recall** | ✅ Excellent (0.68 mAP) | ❌ Lost (2–3px silhouettes) |
 | **Vehicle Recall** | ✅ Excellent (0.88 mAP car) | ✅ ~90% of moving cars |
-| **Inference (CPU)** | ~11 FPS (T4 GPU) | **35.5 FPS** (Ryzen 5 3600) |
+| **Inference (CPU)** | ~11 FPS (T4 GPU) | **35.5 FPS** (CPU) |
 | **Target Hardware** | Jetson Orin / RPi 5 + Hailo | **ESP32-S3 N16R8** / Edge CPU |
 | **Use Case** | Full situational awareness | Low-power vehicle trigger |
 
@@ -219,6 +220,7 @@ Approaching Edge ML as part of a hardware-security lifecycle:
 | Quantization accuracy degradation | Representative dataset calibration (VisDrone.yaml), keeping mAP@0.5 drop within 2% (0.148 → 0.145). |
 | Class imbalance (cars >> pedestrians) | Weighted loss, oversampling rare classes, focal loss variant. |
 | Domain gap: COCO → aerial top-down | Progressive fine-tuning: freeze backbone → unfreeze head → full fine-tune. |
+| Hidden per-class drop in high-res INT8 (`YOLOv8m @ 1280px`) | While aggregate `mAP@0.5` held steady (`0.582 → 0.577`), per-class analysis revealed `Pedestrian AP` dropped (`0.683 → 0.354`) and CPU latency hit `1368 ms` (`0.7 FPS`) — proving `1280px` requires FP16 GPU/NPU acceleration rather than CPU INT8. |
 
 ## 🚀 Roadmap
 
